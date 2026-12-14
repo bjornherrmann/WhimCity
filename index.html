@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<!--
+  WhimCity, version 1.0.0
+  Copyright (c) 2026 Björn Herrmann. Free for non-commercial use under the PolyForm Noncommercial License 1.0.0 (see LICENSE.md).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhimCity</title>
+<meta name="description" content="WhimCity: tool for personalized searches of things to do in a city.">
+<meta name="author" content="Björn Herrmann">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WhimCity">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Palette: white, black, and two stop colours from the logo ---------- */
+  :root {
+    --bg: #ffffff;
+    --soft: #f5f5f3;      /* subtle fills */
+    --ink: #141414;       /* text */
+    --ink-2: #666666;     /* secondary text */
+    --rule: #e6e6e6;      /* separators */
+    --field: #c9c9c9;     /* input borders */
+    --orange: #ff5a1f;
+    --teal: #0f9d8a;
+    --teal-text: #0b7d6e; /* teal dark enough for text */
+    --caution: #8a5100;
+    --caution-tint: #fff3dc;
+    --text: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--text); font-size: 17px; line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,0.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+    padding-top: env(safe-area-inset-top);
+  }
+  .topbar-inner {
+    max-width: 660px; margin: 0 auto; height: 64px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+  }
+  .topbar h1 { margin: 0; line-height: 0; }
+  .topbar img { height: 30px; width: auto; display: block; }
+  .icon-btn {
+    width: 44px; height: 44px; margin-right: -10px;
+    border: 0; border-radius: 50%; background: transparent; color: var(--ink);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--soft); }
+  .icon-btn svg { width: 24px; height: 24px; }
+
+  /* ---------- Layout ---------- */
+  main { max-width: 660px; margin: 0 auto; padding: 28px 20px 140px; }
+  section { margin-bottom: 36px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h2 { font-size: 1.3rem; font-weight: 800; margin: 0; letter-spacing: -0.015em; }
+  .sub { color: var(--ink-2); font-size: 0.95rem; margin: 2px 0 0; }
+
+  label { display: block; font-weight: 600; font-size: 0.95rem; margin: 16px 0 6px; }
+  input, textarea, select {
+    width: 100%; min-width: 0; min-height: 48px;
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--field); border-radius: 10px;
+    padding: 10px 12px;
+  }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+  }
+  textarea { min-height: 180px; resize: vertical; line-height: 1.55; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--ink); }
+  ::placeholder { color: #9a9a9a; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid2 > div { min-width: 0; }
+  @media (max-width: 420px) { .grid2.stack { grid-template-columns: 1fr; } }
+  .locate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+  .locate-row .link-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .locate-row svg { width: 18px; height: 18px; }
+
+  button { font: inherit; cursor: pointer; }
+  .link-btn { border: 0; background: none; padding: 4px 0; color: var(--teal-text); font-weight: 700; }
+  .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .btn {
+    border: 1.5px solid var(--field); background: var(--bg); color: var(--ink);
+    border-radius: 10px; padding: 9px 16px; font-weight: 700;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  /* ---------- Taste ---------- */
+  .taste-view { white-space: pre-wrap; margin-top: 10px; }
+  .taste-view.empty { color: var(--ink-2); }
+  .taste-view.clamped { max-height: 6.1em; overflow: hidden; position: relative; }
+  .taste-view.clamped::after {
+    content: ""; position: absolute; inset: auto 0 0 0; height: 2.2em;
+    background: linear-gradient(rgba(255,255,255,0), var(--bg));
+  }
+  .taste-actions { display: flex; gap: 10px; margin-top: 10px; }
+
+  /* ---------- Bottom action bar ---------- */
+  .actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--rule);
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+  }
+  .actionbar-inner { max-width: 660px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+  .go {
+    flex: 1; min-height: 54px;
+    background: var(--ink); color: #fff; border: 0; border-radius: 12px;
+    font-size: 1.05rem; font-weight: 700;
+  }
+  .go:hover { background: #2b2b2b; }
+  .go:disabled { cursor: progress; background: #3a3a3a; }
+  .stop-btn { min-height: 54px; }
+  .status { color: var(--ink-2); font-size: 0.93rem; }
+  .status-row { max-width: 660px; margin: 0 auto 10px; display: flex; align-items: center; }
+  .status-row:empty { display: none; }
+  /* Two dots taking turns while a search runs */
+  .pulse { display: inline-flex; gap: 4px; margin-right: 10px; }
+  .pulse::before, .pulse::after {
+    content: ""; width: 9px; height: 9px; border-radius: 50%;
+    animation: hop 1s ease-in-out infinite;
+  }
+  .pulse::before { background: var(--orange); }
+  .pulse::after { background: var(--teal); animation-delay: 0.5s; }
+  @keyframes hop { 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .pulse::before, .pulse::after { animation: none; } }
+  .error {
+    background: var(--caution-tint); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 24px; white-space: pre-wrap;
+  }
+
+  /* ---------- Results ---------- */
+  #results { border-top: 1px solid var(--rule); padding-top: 24px; scroll-margin-top: 76px; }
+  .results-title { font-size: 1.5rem; }
+  .days { list-style: none; margin: 10px 0 0; padding: 0; }
+  .day h3 {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em;
+    margin: 26px 0 2px;
+  }
+  .day h3::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--orange); }
+  .day:nth-child(even) h3::before { background: var(--teal); }
+  .day h3 span { background: none; padding: 0; }
+  .events { list-style: none; margin: 0; padding: 0; }
+  .event {
+    display: grid; grid-template-columns: 84px 1fr; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--rule);
+  }
+  .event:last-child { border-bottom: 0; }
+  .event .when { font-weight: 800; font-size: 0.93rem; line-height: 1.35; padding-top: 3px; }
+  .event h4 { margin: 0 0 2px; font-size: 1.12rem; font-weight: 700; line-height: 1.3; }
+  .event .where { color: var(--ink-2); }
+  .event .price { color: var(--ink-2); }
+  .event .why { margin: 7px 0 0; }
+  .event .foot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 8px; font-size: 0.93rem; }
+  .event a { color: var(--teal-text); font-weight: 700; text-decoration: none; }
+  .event a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .event .kind { color: var(--ink-2); }
+  .group-note { color: var(--ink-2); font-size: 0.95rem; margin: 0 0 4px 21px; }
+  .switch { display: inline-flex; margin-top: 14px; padding: 3px; background: var(--soft); border-radius: 10px; }
+  .switch button {
+    border: 0; background: transparent; color: var(--ink-2);
+    padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 0.92rem;
+  }
+  .switch button[aria-checked="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+  .when .date, .when .time { display: block; }
+  @media (max-width: 480px) {
+    .when .date, .when .time { display: inline; }
+    .when .date + .time::before { content: ", "; }
+  }
+  .flag { color: var(--caution); background: var(--caution-tint); padding: 1px 8px; border-radius: 6px; font-size: 0.85rem; }
+  @media (max-width: 480px) {
+    .event { grid-template-columns: 1fr; gap: 2px; }
+    .event .when { padding-top: 0; }
+  }
+  .usage { color: var(--ink-2); font-size: 0.85rem; margin: 18px 0 0; }
+
+  /* ---------- Settings sheet ---------- */
+  dialog.sheet {
+    border: 0; padding: 0; color: var(--ink); background: var(--bg);
+    width: min(500px, calc(100% - 24px)); max-height: 90vh;
+    border-radius: 18px;
+  }
+  dialog.sheet::backdrop { background: rgba(20, 20, 20, 0.35); }
+  @media (max-width: 560px) {
+    dialog.sheet {
+      margin: auto 0 0; width: 100%; max-width: 100%;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 0; }
+  .sheet-body { padding: 0 20px 22px; }
+  .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 20px; }
+  .model-line { max-width: 660px; margin: 0 auto 8px; font-size: 0.85rem; color: var(--ink-2); display: flex; align-items: baseline; gap: 8px; }
+  .model-line .link-btn { font-size: 0.85rem; padding: 0; }
+  .model-line .pricey { color: #b23c00; font-weight: 700; }
+  .more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 20px; }
+  .more-row .btn { min-height: 46px; padding: 9px 20px; }
+  .new-tag {
+    display: inline-block; vertical-align: 2px; margin-left: 6px;
+    background: var(--teal); color: #fff; font-size: 0.72rem; font-weight: 700;
+    padding: 1px 7px; border-radius: 999px;
+  }
+  .depth-switch { margin-top: 0; }
+  input.short { max-width: 260px; }
+  label.check { display: flex; align-items: baseline; gap: 10px; font-weight: 600; margin-top: 18px; cursor: pointer; }
+  label.check input { width: 20px; height: 20px; min-height: 0; margin: 0; flex: none; accent-color: var(--ink); transform: translateY(3px); }
+  .surprise-tag { display: inline-block; vertical-align: 2px; margin-left: 6px; background: var(--orange); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .hide-btn { border: 0; background: none; padding: 0; color: var(--ink-2); font-size: 0.93rem; text-decoration: underline; text-underline-offset: 3px; }
+  .hide-btn:hover { color: var(--ink); }
+  .status .link-btn { font-size: 0.93rem; padding: 0; margin-left: 6px; }
+  #recent summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+  #recent summary::-webkit-details-marker { display: none; }
+  #recent summary::after { content: ""; width: 9px; height: 9px; border-right: 2.2px solid var(--ink); border-bottom: 2.2px solid var(--ink); transform: rotate(-45deg); margin-left: 4px; transition: transform 0.15s; }
+  #recent[open] summary::after { transform: rotate(45deg); }
+  .recent-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .recent-list li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule); }
+  .recent-list li:last-child { border-bottom: 0; }
+  .recent-open { flex: 1; text-align: left; border: 0; background: none; padding: 10px 0; color: var(--ink); }
+  .recent-open strong { display: block; font-weight: 700; }
+  .recent-open span { color: var(--ink-2); font-size: 0.9rem; }
+  .recent-open[aria-current="true"] strong::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-right: 8px; vertical-align: 2px; }
+  .recent-del { border: 0; background: none; color: var(--ink-2); width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; }
+  .recent-del:hover { background: var(--soft); color: var(--ink); }
+  .appfoot { color: var(--ink-2); font-size: 0.8rem; margin-top: 40px; }
+  .hidden { display: none !important; }
+  .optional { color: var(--ink-2); font-weight: 400; }
+  .fineprint { color: var(--ink-2); font-size: 0.85rem; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1><img src="logo.svg" alt="WhimCity" width="140" height="30"></h1>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="error hidden" role="alert"></div>
+
+  <!-- Preferences: stay fixed unless you choose to edit them -->
+  <section aria-labelledby="tasteTitle">
+    <div class="head">
+      <h2 id="tasteTitle">My preferences</h2>
+      <button id="editTaste" class="link-btn">Edit</button>
+    </div>
+    <div id="tasteView" class="taste-view clamped"></div>
+    <button id="moreTaste" class="link-btn hidden">Show all</button>
+    <div id="tasteEdit" class="hidden">
+      <textarea id="profile" aria-label="My preferences" style="margin-top:10px" placeholder="Describe what you enjoy, in your own words. For example:
+
+Small independent galleries, contemporary art and photography. Foreign-language films and film festivals. Architecture, walking tours, anything about city history. Live jazz and chamber music in small venues. I avoid stadium shows and clubs. Usually under $40. Weeknights after 7 or weekend afternoons."></textarea>
+      <div class="taste-actions">
+        <button id="saveTaste" class="btn dark">Save preferences</button>
+        <button id="cancelTaste" class="btn">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- This search -->
+  <section aria-labelledby="searchTitle">
+    <h2 id="searchTitle">Where and when</h2>
+
+    <div class="grid2">
+      <div>
+        <label for="city">City</label>
+        <input id="city" autocomplete="address-level2">
+      </div>
+      <div>
+        <label for="country">Country</label>
+        <input id="country" list="countryList" autocomplete="country-name">
+        <datalist id="countryList"></datalist>
+      </div>
+    </div>
+    <div class="locate-row">
+      <button id="locateBtn" class="link-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        Use my current location
+      </button>
+      <span id="locNote" class="status"></span>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="startDate">From</label>
+        <input id="startDate" type="date">
+      </div>
+      <div>
+        <label for="endDate">To <span class="optional">(optional)</span></label>
+        <input id="endDate" type="date">
+      </div>
+    </div>
+
+    <label for="maxCost">Max cost per person <span class="optional">(optional)</span></label>
+    <input id="maxCost" class="short" inputmode="decimal" placeholder="e.g. 30 (0 = free only)">
+
+    <label class="check"><input type="checkbox" id="surprise"> Surprise me <span class="optional">(add one pick a little outside my preferences)</span></label>
+
+    <label for="extra">Anything different this time?</label>
+    <input id="extra" placeholder="e.g. my sister is visiting and loves food">
+    <p class="fineprint">These only apply to this search. Your preferences stay as they are.</p>
+  </section>
+
+  <!-- Recent searches: reopen earlier results without searching again -->
+  <section id="recentSection" class="hidden" aria-labelledby="recentTitle">
+    <details id="recent">
+      <summary><h2 id="recentTitle">Recent searches</h2></summary>
+      <ul id="recentList" class="recent-list"></ul>
+    </details>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="hidden" aria-labelledby="resultsTitle">
+    <h2 id="resultsTitle" class="results-title"></h2>
+    <p id="resultNote" class="sub"></p>
+    <div class="switch" id="groupSwitch" role="radiogroup" aria-label="Group results">
+      <button type="button" role="radio" data-group="theme">By theme</button>
+      <button type="button" role="radio" data-group="day">By day</button>
+    </div>
+    <ol id="route" class="days"></ol>
+    <div class="more-row">
+      <button id="moreBtn" class="btn" type="button">Find more</button>
+      <span class="status"><span id="pickCount"></span>. Searches again and adds different things.</span>
+    </div>
+    <p id="usage" class="usage"></p>
+    <p class="fineprint">Results come from live web searches. Check dates and tickets on the source page before you go.</p>
+  </section>
+
+  <footer class="appfoot about-line"></footer>
+</main>
+
+<div class="actionbar">
+  <div id="status" class="status status-row" role="status"></div>
+  <div class="model-line"><span id="modelName"></span> <button id="changeModel" class="link-btn" type="button">Change</button></div>
+  <div class="actionbar-inner">
+    <button id="findBtn" class="go">Find things to do</button>
+    <button id="cancelBtn" class="btn stop-btn hidden">Stop</button>
+  </div>
+</div>
+
+<dialog id="settings" class="sheet" aria-labelledby="settingsTitle">
+  <div class="sheet-head">
+    <h2 id="settingsTitle">Settings</h2>
+    <button class="icon-btn" id="closeSettings" aria-label="Close settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <label for="provider">AI service</label>
+    <select id="provider" autofocus>
+      <option value="anthropic">Claude (Anthropic)</option>
+      <option value="openai">OpenAI</option>
+    </select>
+
+    <label for="modelSelect">Model</label>
+    <select id="modelSelect"></select>
+    <input id="modelCustom" class="hidden" style="margin-top:8px" placeholder="Type the exact model name" aria-label="Custom model name">
+
+    <label id="depthLabel">How thoroughly to search</label>
+    <div class="switch depth-switch" role="radiogroup" aria-labelledby="depthLabel" id="depthSwitch"></div>
+    <p class="sub" id="depthHint"></p>
+
+    <label for="apiKey" id="apiKeyLabel">API key</label>
+    <input id="apiKey" type="password" autocomplete="off">
+    <p class="sub" id="keyHint"></p>
+
+    <div class="sheet-actions">
+      <span id="settingsMsg" class="status" style="margin-right:auto"></span>
+      <button id="saveSettings" class="btn dark">Save</button>
+    </div>
+    <p class="sub" id="hiddenRow" style="margin-top:18px"><span id="hiddenCount"></span> <button id="clearHidden" class="link-btn" type="button">Show them again</button></p>
+    <p class="appfoot about-line" style="margin-top:22px"></p>
+  </div>
+</dialog>
+
+<script>
+/* =========================================================
+   Configuration
+   ========================================================= */
+const APP_VERSION = "1.0.0";
+const COPYRIGHT = "© 2026 Björn Herrmann. Free for non-commercial use.";
+const OTHER = "__other__";
+const PROVIDERS = {
+  anthropic: {
+    label: "Anthropic",
+    defaultModel: "claude-sonnet-5-5",
+    models: [
+      ["claude-sonnet-5-5", "Claude Sonnet 5.5 (balanced)"],
+      ["claude-haiku-5-5", "Claude Haiku 5.5 (fast, cheapest)"],
+      ["claude-opus-5-5", "Claude Opus 5.5 (most capable)"]
+    ],
+    keyHint: "Starts with sk-ant-. Get one at console.anthropic.com."
+  },
+  openai: {
+    label: "OpenAI",
+    defaultModel: "gpt-6.2-sol",
+    models: [
+      ["gpt-6.2-sol", "GPT-6.2 Sol (balanced)"],
+      ["gpt-6.1-terra", "GPT-6.1 Terra (cheaper)"],
+      ["gpt-6-luna", "GPT-6 Luna (cheapest, fastest)"],
+      ["gpt-6.3-astra", "GPT-6.3 Astra (most capable, priciest)"]
+    ],
+    keyHint: "Starts with sk-. Get one at platform.openai.com."
+  }
+};
+// List prices in US dollars per million tokens, as published by Anthropic and OpenAI
+// in December 2026. Used only for the cost estimate after a search; update them if prices change.
+// "long" prices apply when a single request's input is above "longAbove" tokens.
+const PRICES = {
+  "claude-sonnet-5-5": { in: 2, out: 10 },
+  "claude-opus-5-5":   { in: 4, out: 20 },
+  "claude-haiku-5-5":  { in: 0.10, out: 0.50, longIn: 0.50, longOut: 2.50, longAbove: 100000 },
+  "gpt-6.3-astra":     { in: 8, out: 40, longIn: 16, longOut: 60, longAbove: 272000 },
+  "gpt-6.2-sol":       { in: 2, out: 10, longIn: 4, longOut: 15, longAbove: 272000 },
+  "gpt-6.1-terra":     { in: 1, out: 5, longIn: 2, longOut: 7.5, longAbove: 272000 },
+  "gpt-6-luna":        { in: 0.10, out: 0.50, longIn: 0.20, longOut: 0.75, longAbove: 272000 }
+};
+const SEARCH_FEE = 0.01;   // both services: $10 per 1,000 web searches
+
+// Cost of one API request, or null if the model isn't in the price list.
+function requestCost(model, inputTokens, outputTokens) {
+  const p = PRICES[model];
+  if (!p) return null;
+  const long = p.longAbove && inputTokens > p.longAbove;
+  const inRate = long ? p.longIn : p.in, outRate = long ? p.longOut : p.out;
+  return (inputTokens * inRate + outputTokens * outRate) / 1e6;
+}
+function formatUsd(x) {
+  if (x < 0.01) return "less than $0.01";
+  return "about $" + (x < 0.1 ? x.toFixed(3) : x.toFixed(2));
+}
+
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const ANTHROPIC_SEARCH_TOOL = "web_search_20250305";
+// How hard to look. "searches" caps Claude's web searches per run (OpenAI can't be capped,
+// so there it only shapes the instructions). "candidates" is how many to gather before picking the best.
+const DEPTHS = {
+  quick:    { label: "Quick",    searches: 5,  candidates: 12, hint: "5 searches. Cheapest, fewer finds." },
+  standard: { label: "Standard", searches: 8,  candidates: 20, hint: "8 searches. A good balance." },
+  thorough: { label: "Thorough", searches: 15, candidates: 30, hint: "15 searches. Covers much more, costs about twice as much." }
+};
+function currentDepth() { return DEPTHS[store.get("depth", "standard")] ? store.get("depth", "standard") : "standard"; }
+const OPENAI_URL = "https://api.openai.com/v1/responses";
+const RESULT_COUNT = 10;
+
+
+/* =========================================================
+   Where am I? Country names and time zone to country table
+   (from the IANA time zone database, built into this file so it works offline)
+   ========================================================= */
+const COUNTRIES = Object.fromEntries("AD:Andorra|AE:United Arab Emirates|AF:Afghanistan|AG:Antigua & Barbuda|AI:Anguilla|AL:Albania|AM:Armenia|AO:Angola|AQ:Antarctica|AR:Argentina|AS:Samoa (American)|AT:Austria|AU:Australia|AW:Aruba|AX:Åland Islands|AZ:Azerbaijan|BA:Bosnia & Herzegovina|BB:Barbados|BD:Bangladesh|BE:Belgium|BF:Burkina Faso|BG:Bulgaria|BH:Bahrain|BI:Burundi|BJ:Benin|BL:St Barthelemy|BM:Bermuda|BN:Brunei|BO:Bolivia|BQ:Caribbean NL|BR:Brazil|BS:Bahamas|BT:Bhutan|BV:Bouvet Island|BW:Botswana|BY:Belarus|BZ:Belize|CA:Canada|CC:Cocos (Keeling) Islands|CD:DR Congo|CF:Central African Rep.|CG:Congo|CH:Switzerland|CI:Côte d'Ivoire|CK:Cook Islands|CL:Chile|CM:Cameroon|CN:China|CO:Colombia|CR:Costa Rica|CU:Cuba|CV:Cape Verde|CW:Curaçao|CX:Christmas Island|CY:Cyprus|CZ:Czechia|DE:Germany|DJ:Djibouti|DK:Denmark|DM:Dominica|DO:Dominican Republic|DZ:Algeria|EC:Ecuador|EE:Estonia|EG:Egypt|EH:Western Sahara|ER:Eritrea|ES:Spain|ET:Ethiopia|FI:Finland|FJ:Fiji|FK:Falkland Islands|FM:Micronesia|FO:Faroe Islands|FR:France|GA:Gabon|GB:United Kingdom|GD:Grenada|GE:Georgia|GF:French Guiana|GG:Guernsey|GH:Ghana|GI:Gibraltar|GL:Greenland|GM:Gambia|GN:Guinea|GP:Guadeloupe|GQ:Equatorial Guinea|GR:Greece|GS:South Georgia & the South Sandwich Islands|GT:Guatemala|GU:Guam|GW:Guinea-Bissau|GY:Guyana|HK:Hong Kong|HM:Heard Island & McDonald Islands|HN:Honduras|HR:Croatia|HT:Haiti|HU:Hungary|ID:Indonesia|IE:Ireland|IL:Israel|IM:Isle of Man|IN:India|IO:British Indian Ocean Territory|IQ:Iraq|IR:Iran|IS:Iceland|IT:Italy|JE:Jersey|JM:Jamaica|JO:Jordan|JP:Japan|KE:Kenya|KG:Kyrgyzstan|KH:Cambodia|KI:Kiribati|KM:Comoros|KN:St Kitts & Nevis|KP:North Korea|KR:South Korea|KW:Kuwait|KY:Cayman Islands|KZ:Kazakhstan|LA:Laos|LB:Lebanon|LC:St Lucia|LI:Liechtenstein|LK:Sri Lanka|LR:Liberia|LS:Lesotho|LT:Lithuania|LU:Luxembourg|LV:Latvia|LY:Libya|MA:Morocco|MC:Monaco|MD:Moldova|ME:Montenegro|MF:St Martin (French)|MG:Madagascar|MH:Marshall Islands|MK:North Macedonia|ML:Mali|MM:Myanmar (Burma)|MN:Mongolia|MO:Macau|MP:Northern Mariana Islands|MQ:Martinique|MR:Mauritania|MS:Montserrat|MT:Malta|MU:Mauritius|MV:Maldives|MW:Malawi|MX:Mexico|MY:Malaysia|MZ:Mozambique|NA:Namibia|NC:New Caledonia|NE:Niger|NF:Norfolk Island|NG:Nigeria|NI:Nicaragua|NL:Netherlands|NO:Norway|NP:Nepal|NR:Nauru|NU:Niue|NZ:New Zealand|OM:Oman|PA:Panama|PE:Peru|PF:French Polynesia|PG:Papua New Guinea|PH:Philippines|PK:Pakistan|PL:Poland|PM:St Pierre & Miquelon|PN:Pitcairn|PR:Puerto Rico|PS:Palestine|PT:Portugal|PW:Palau|PY:Paraguay|QA:Qatar|RE:Réunion|RO:Romania|RS:Serbia|RU:Russia|RW:Rwanda|SA:Saudi Arabia|SB:Solomon Islands|SC:Seychelles|SD:Sudan|SE:Sweden|SG:Singapore|SH:St Helena|SI:Slovenia|SJ:Svalbard & Jan Mayen|SK:Slovakia|SL:Sierra Leone|SM:San Marino|SN:Senegal|SO:Somalia|SR:Suriname|SS:South Sudan|ST:Sao Tome & Principe|SV:El Salvador|SX:St Maarten (Dutch)|SY:Syria|SZ:Eswatini (Swaziland)|TC:Turks & Caicos Is|TD:Chad|TF:French S. Terr.|TG:Togo|TH:Thailand|TJ:Tajikistan|TK:Tokelau|TL:East Timor|TM:Turkmenistan|TN:Tunisia|TO:Tonga|TR:Türkiye|TT:Trinidad & Tobago|TV:Tuvalu|TW:Taiwan|TZ:Tanzania|UA:Ukraine|UG:Uganda|UM:US minor outlying islands|US:United States|UY:Uruguay|UZ:Uzbekistan|VA:Vatican City|VC:St Vincent|VE:Venezuela|VG:Virgin Islands (UK)|VI:Virgin Islands (US)|VN:Vietnam|VU:Vanuatu|WF:Wallis & Futuna|WS:Samoa (western)|YE:Yemen|YT:Mayotte|ZA:South Africa|ZM:Zambia|ZW:Zimbabwe".split("|").map(x => [x.slice(0, 2), x.slice(3)]));
+const TZ_COUNTRY = Object.fromEntries("Africa/Abidjan:CI|Africa/Accra:GH|Africa/Addis_Ababa:ET|Africa/Algiers:DZ|Africa/Asmara:ER|Africa/Asmera:ER|Africa/Bamako:ML|Africa/Bangui:CF|Africa/Banjul:GM|Africa/Bissau:GW|Africa/Blantyre:MW|Africa/Brazzaville:CG|Africa/Bujumbura:BI|Africa/Cairo:EG|Africa/Casablanca:MA|Africa/Ceuta:ES|Africa/Conakry:GN|Africa/Dakar:SN|Africa/Dar_es_Salaam:TZ|Africa/Djibouti:DJ|Africa/Douala:CM|Africa/El_Aaiun:EH|Africa/Freetown:SL|Africa/Gaborone:BW|Africa/Harare:ZW|Africa/Johannesburg:ZA|Africa/Juba:SS|Africa/Kampala:UG|Africa/Khartoum:SD|Africa/Kigali:RW|Africa/Kinshasa:CD|Africa/Lagos:NG|Africa/Libreville:GA|Africa/Lome:TG|Africa/Luanda:AO|Africa/Lubumbashi:CD|Africa/Lusaka:ZM|Africa/Malabo:GQ|Africa/Maputo:MZ|Africa/Maseru:LS|Africa/Mbabane:SZ|Africa/Mogadishu:SO|Africa/Monrovia:LR|Africa/Nairobi:KE|Africa/Ndjamena:TD|Africa/Niamey:NE|Africa/Nouakchott:MR|Africa/Ouagadougou:BF|Africa/Porto-Novo:BJ|Africa/Sao_Tome:ST|Africa/Timbuktu:ML|Africa/Tripoli:LY|Africa/Tunis:TN|Africa/Windhoek:NA|America/Adak:US|America/Anchorage:US|America/Anguilla:AI|America/Antigua:AG|America/Araguaina:BR|America/Argentina/Buenos_Aires:AR|America/Argentina/Catamarca:AR|America/Argentina/ComodRivadavia:AR|America/Argentina/Cordoba:AR|America/Argentina/Jujuy:AR|America/Argentina/La_Rioja:AR|America/Argentina/Mendoza:AR|America/Argentina/Rio_Gallegos:AR|America/Argentina/Salta:AR|America/Argentina/San_Juan:AR|America/Argentina/San_Luis:AR|America/Argentina/Tucuman:AR|America/Argentina/Ushuaia:AR|America/Aruba:AW|America/Asuncion:PY|America/Atikokan:CA|America/Atka:US|America/Bahia:BR|America/Bahia_Banderas:MX|America/Barbados:BB|America/Belem:BR|America/Belize:BZ|America/Blanc-Sablon:CA|America/Boa_Vista:BR|America/Bogota:CO|America/Boise:US|America/Buenos_Aires:AR|America/Cambridge_Bay:CA|America/Campo_Grande:BR|America/Cancun:MX|America/Caracas:VE|America/Catamarca:AR|America/Cayenne:GF|America/Cayman:KY|America/Chicago:US|America/Chihuahua:MX|America/Ciudad_Juarez:MX|America/Coral_Harbour:CA|America/Cordoba:AR|America/Costa_Rica:CR|America/Coyhaique:CL|America/Creston:CA|America/Cuiaba:BR|America/Curacao:CW|America/Danmarkshavn:GL|America/Dawson:CA|America/Dawson_Creek:CA|America/Denver:US|America/Detroit:US|America/Dominica:DM|America/Edmonton:CA|America/Eirunepe:BR|America/El_Salvador:SV|America/Ensenada:MX|America/Fort_Nelson:CA|America/Fort_Wayne:US|America/Fortaleza:BR|America/Glace_Bay:CA|America/Godthab:GL|America/Goose_Bay:CA|America/Grand_Turk:TC|America/Grenada:GD|America/Guadeloupe:GP|America/Guatemala:GT|America/Guayaquil:EC|America/Guyana:GY|America/Halifax:CA|America/Havana:CU|America/Hermosillo:MX|America/Indiana/Indianapolis:US|America/Indiana/Knox:US|America/Indiana/Marengo:US|America/Indiana/Petersburg:US|America/Indiana/Tell_City:US|America/Indiana/Vevay:US|America/Indiana/Vincennes:US|America/Indiana/Winamac:US|America/Indianapolis:US|America/Inuvik:CA|America/Iqaluit:CA|America/Jamaica:JM|America/Jujuy:AR|America/Juneau:US|America/Kentucky/Louisville:US|America/Kentucky/Monticello:US|America/Knox_IN:US|America/Kralendijk:BQ|America/La_Paz:BO|America/Lima:PE|America/Los_Angeles:US|America/Louisville:US|America/Lower_Princes:SX|America/Maceio:BR|America/Managua:NI|America/Manaus:BR|America/Marigot:MF|America/Martinique:MQ|America/Matamoros:MX|America/Mazatlan:MX|America/Mendoza:AR|America/Menominee:US|America/Merida:MX|America/Metlakatla:US|America/Mexico_City:MX|America/Miquelon:PM|America/Moncton:CA|America/Monterrey:MX|America/Montevideo:UY|America/Montreal:CA|America/Montserrat:MS|America/Nassau:BS|America/New_York:US|America/Nipigon:CA|America/Nome:US|America/Noronha:BR|America/North_Dakota/Beulah:US|America/North_Dakota/Center:US|America/North_Dakota/New_Salem:US|America/Nuuk:GL|America/Ojinaga:MX|America/Panama:PA|America/Pangnirtung:CA|America/Paramaribo:SR|America/Phoenix:US|America/Port-au-Prince:HT|America/Port_of_Spain:TT|America/Porto_Acre:BR|America/Porto_Velho:BR|America/Puerto_Rico:PR|America/Punta_Arenas:CL|America/Rainy_River:CA|America/Rankin_Inlet:CA|America/Recife:BR|America/Regina:CA|America/Resolute:CA|America/Rio_Branco:BR|America/Rosario:AR|America/Santa_Isabel:MX|America/Santarem:BR|America/Santiago:CL|America/Santo_Domingo:DO|America/Sao_Paulo:BR|America/Scoresbysund:GL|America/Shiprock:US|America/Sitka:US|America/St_Barthelemy:BL|America/St_Johns:CA|America/St_Kitts:KN|America/St_Lucia:LC|America/St_Thomas:VI|America/St_Vincent:VC|America/Swift_Current:CA|America/Tegucigalpa:HN|America/Thule:GL|America/Thunder_Bay:CA|America/Tijuana:MX|America/Toronto:CA|America/Tortola:VG|America/Vancouver:CA|America/Virgin:VI|America/Whitehorse:CA|America/Winnipeg:CA|America/Yakutat:US|America/Yellowknife:CA|Antarctica/Casey:AQ|Antarctica/Davis:AQ|Antarctica/DumontDUrville:AQ|Antarctica/Macquarie:AU|Antarctica/Mawson:AQ|Antarctica/McMurdo:AQ|Antarctica/Palmer:AQ|Antarctica/Rothera:AQ|Antarctica/South_Pole:AQ|Antarctica/Syowa:AQ|Antarctica/Troll:AQ|Antarctica/Vostok:AQ|Arctic/Longyearbyen:SJ|Asia/Aden:YE|Asia/Almaty:KZ|Asia/Amman:JO|Asia/Anadyr:RU|Asia/Aqtau:KZ|Asia/Aqtobe:KZ|Asia/Ashgabat:TM|Asia/Ashkhabad:TM|Asia/Atyrau:KZ|Asia/Baghdad:IQ|Asia/Bahrain:BH|Asia/Baku:AZ|Asia/Bangkok:TH|Asia/Barnaul:RU|Asia/Beirut:LB|Asia/Bishkek:KG|Asia/Brunei:BN|Asia/Calcutta:IN|Asia/Chita:RU|Asia/Choibalsan:MN|Asia/Chongqing:CN|Asia/Chungking:CN|Asia/Colombo:LK|Asia/Dacca:BD|Asia/Damascus:SY|Asia/Dhaka:BD|Asia/Dili:TL|Asia/Dubai:AE|Asia/Dushanbe:TJ|Asia/Famagusta:CY|Asia/Gaza:PS|Asia/Harbin:CN|Asia/Hebron:PS|Asia/Ho_Chi_Minh:VN|Asia/Hong_Kong:HK|Asia/Hovd:MN|Asia/Irkutsk:RU|Asia/Istanbul:TR|Asia/Jakarta:ID|Asia/Jayapura:ID|Asia/Jerusalem:IL|Asia/Kabul:AF|Asia/Kamchatka:RU|Asia/Karachi:PK|Asia/Kashgar:CN|Asia/Kathmandu:NP|Asia/Katmandu:NP|Asia/Khandyga:RU|Asia/Kolkata:IN|Asia/Krasnoyarsk:RU|Asia/Kuala_Lumpur:MY|Asia/Kuching:MY|Asia/Kuwait:KW|Asia/Macao:MO|Asia/Macau:MO|Asia/Magadan:RU|Asia/Makassar:ID|Asia/Manila:PH|Asia/Muscat:OM|Asia/Nicosia:CY|Asia/Novokuznetsk:RU|Asia/Novosibirsk:RU|Asia/Omsk:RU|Asia/Oral:KZ|Asia/Phnom_Penh:KH|Asia/Pontianak:ID|Asia/Pyongyang:KP|Asia/Qatar:QA|Asia/Qostanay:KZ|Asia/Qyzylorda:KZ|Asia/Rangoon:MM|Asia/Riyadh:SA|Asia/Saigon:VN|Asia/Sakhalin:RU|Asia/Samarkand:UZ|Asia/Seoul:KR|Asia/Shanghai:CN|Asia/Singapore:SG|Asia/Srednekolymsk:RU|Asia/Taipei:TW|Asia/Tashkent:UZ|Asia/Tbilisi:GE|Asia/Tehran:IR|Asia/Tel_Aviv:IL|Asia/Thimbu:BT|Asia/Thimphu:BT|Asia/Tokyo:JP|Asia/Tomsk:RU|Asia/Ujung_Pandang:ID|Asia/Ulaanbaatar:MN|Asia/Ulan_Bator:MN|Asia/Urumqi:CN|Asia/Ust-Nera:RU|Asia/Vientiane:LA|Asia/Vladivostok:RU|Asia/Yakutsk:RU|Asia/Yangon:MM|Asia/Yekaterinburg:RU|Asia/Yerevan:AM|Atlantic/Azores:PT|Atlantic/Bermuda:BM|Atlantic/Canary:ES|Atlantic/Cape_Verde:CV|Atlantic/Faeroe:FO|Atlantic/Faroe:FO|Atlantic/Jan_Mayen:NO|Atlantic/Madeira:PT|Atlantic/Reykjavik:IS|Atlantic/South_Georgia:GS|Atlantic/St_Helena:SH|Atlantic/Stanley:FK|Australia/ACT:AU|Australia/Adelaide:AU|Australia/Brisbane:AU|Australia/Broken_Hill:AU|Australia/Canberra:AU|Australia/Currie:AU|Australia/Darwin:AU|Australia/Eucla:AU|Australia/Hobart:AU|Australia/LHI:AU|Australia/Lindeman:AU|Australia/Lord_Howe:AU|Australia/Melbourne:AU|Australia/NSW:AU|Australia/North:AU|Australia/Perth:AU|Australia/Queensland:AU|Australia/South:AU|Australia/Sydney:AU|Australia/Tasmania:AU|Australia/Victoria:AU|Australia/West:AU|Australia/Yancowinna:AU|Brazil/Acre:BR|Brazil/DeNoronha:BR|Brazil/East:BR|Brazil/West:BR|Canada/Atlantic:CA|Canada/Central:CA|Canada/Eastern:CA|Canada/Mountain:CA|Canada/Newfoundland:CA|Canada/Pacific:CA|Canada/Saskatchewan:CA|Canada/Yukon:CA|Chile/Continental:CL|Chile/EasterIsland:CL|Cuba:CU|Egypt:EG|Eire:IE|Europe/Amsterdam:NL|Europe/Andorra:AD|Europe/Astrakhan:RU|Europe/Athens:GR|Europe/Belfast:GB|Europe/Belgrade:RS|Europe/Berlin:DE|Europe/Bratislava:SK|Europe/Brussels:BE|Europe/Bucharest:RO|Europe/Budapest:HU|Europe/Busingen:DE|Europe/Chisinau:MD|Europe/Copenhagen:DK|Europe/Dublin:IE|Europe/Gibraltar:GI|Europe/Guernsey:GG|Europe/Helsinki:FI|Europe/Isle_of_Man:IM|Europe/Istanbul:TR|Europe/Jersey:JE|Europe/Kaliningrad:RU|Europe/Kiev:UA|Europe/Kirov:RU|Europe/Kyiv:UA|Europe/Lisbon:PT|Europe/Ljubljana:SI|Europe/London:GB|Europe/Luxembourg:LU|Europe/Madrid:ES|Europe/Malta:MT|Europe/Mariehamn:AX|Europe/Minsk:BY|Europe/Monaco:MC|Europe/Moscow:RU|Europe/Nicosia:CY|Europe/Oslo:NO|Europe/Paris:FR|Europe/Podgorica:ME|Europe/Prague:CZ|Europe/Riga:LV|Europe/Rome:IT|Europe/Samara:RU|Europe/San_Marino:SM|Europe/Sarajevo:BA|Europe/Saratov:RU|Europe/Simferopol:UA|Europe/Skopje:MK|Europe/Sofia:BG|Europe/Stockholm:SE|Europe/Tallinn:EE|Europe/Tirane:AL|Europe/Tiraspol:MD|Europe/Ulyanovsk:RU|Europe/Uzhgorod:UA|Europe/Vaduz:LI|Europe/Vatican:VA|Europe/Vienna:AT|Europe/Vilnius:LT|Europe/Volgograd:RU|Europe/Warsaw:PL|Europe/Zagreb:HR|Europe/Zaporozhye:UA|Europe/Zurich:CH|GB:GB|GB-Eire:GB|Hongkong:HK|Iceland:IS|Indian/Antananarivo:MG|Indian/Chagos:IO|Indian/Christmas:CX|Indian/Cocos:CC|Indian/Comoro:KM|Indian/Kerguelen:TF|Indian/Mahe:SC|Indian/Maldives:MV|Indian/Mauritius:MU|Indian/Mayotte:YT|Indian/Reunion:RE|Iran:IR|Israel:IL|Jamaica:JM|Japan:JP|Kwajalein:MH|Libya:LY|Mexico/BajaNorte:MX|Mexico/BajaSur:MX|Mexico/General:MX|NZ:NZ|NZ-CHAT:NZ|Navajo:US|PRC:CN|Pacific/Apia:WS|Pacific/Auckland:NZ|Pacific/Bougainville:PG|Pacific/Chatham:NZ|Pacific/Chuuk:FM|Pacific/Easter:CL|Pacific/Efate:VU|Pacific/Enderbury:KI|Pacific/Fakaofo:TK|Pacific/Fiji:FJ|Pacific/Funafuti:TV|Pacific/Galapagos:EC|Pacific/Gambier:PF|Pacific/Guadalcanal:SB|Pacific/Guam:GU|Pacific/Honolulu:US|Pacific/Johnston:US|Pacific/Kanton:KI|Pacific/Kiritimati:KI|Pacific/Kosrae:FM|Pacific/Kwajalein:MH|Pacific/Majuro:MH|Pacific/Marquesas:PF|Pacific/Midway:UM|Pacific/Nauru:NR|Pacific/Niue:NU|Pacific/Norfolk:NF|Pacific/Noumea:NC|Pacific/Pago_Pago:AS|Pacific/Palau:PW|Pacific/Pitcairn:PN|Pacific/Pohnpei:FM|Pacific/Ponape:FM|Pacific/Port_Moresby:PG|Pacific/Rarotonga:CK|Pacific/Saipan:MP|Pacific/Samoa:AS|Pacific/Tahiti:PF|Pacific/Tarawa:KI|Pacific/Tongatapu:TO|Pacific/Truk:FM|Pacific/Wake:UM|Pacific/Wallis:WF|Pacific/Yap:FM|Poland:PL|Portugal:PT|ROC:TW|ROK:KR|Singapore:SG|Turkey:TR|US/Alaska:US|US/Aleutian:US|US/Arizona:US|US/Central:US|US/East-Indiana:US|US/Eastern:US|US/Hawaii:US|US/Indiana-Starke:US|US/Michigan:US|US/Mountain:US|US/Pacific:US|US/Samoa:AS|W-SU:RU".split("|").map(x => x.split(":")));
+const REVERSE_GEOCODE_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client";
+
+function countryCode(name) {
+  const n = String(name || "").trim().toLowerCase();
+  return Object.keys(COUNTRIES).find(cc => COUNTRIES[cc].toLowerCase() === n || cc.toLowerCase() === n) || "";
+}
+
+// Private, instant guess from the device's time zone (no permission, nothing sent anywhere).
+function detectFromTimeZone() {
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  const cc = TZ_COUNTRY[tz] || "";
+  const city = cc ? tz.split("/").pop().replace(/_/g, " ") : "";
+  return { tz, cc, country: COUNTRIES[cc] || "", city };
+}
+
+// More precise: asks the browser for your location (you'll be asked to allow it),
+// then turns the coordinates into a city name with BigDataCloud's free service.
+// If you say no, BigDataCloud estimates the city from your internet connection instead.
+async function locateMe() {
+  $("locNote").textContent = "Finding where you are…";
+  $("locateBtn").disabled = true;
+  try {
+    const url = new URL(REVERSE_GEOCODE_URL);
+    url.searchParams.set("localityLanguage", "en");
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error("no geolocation"));
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 12000, maximumAge: 600000 });
+      });
+      url.searchParams.set("latitude", pos.coords.latitude);
+      url.searchParams.set("longitude", pos.coords.longitude);
+    } catch { /* no permission: the service falls back to an estimate from your connection */ }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Location service error " + res.status);
+    const d = await res.json();
+    const city = d.city || d.locality || d.principalSubdivision || "";
+    const country = COUNTRIES[d.countryCode] || d.countryName || "";
+    if (!city && !country) throw new Error("No place found");
+    if (city) $("city").value = city;
+    if (country) $("country").value = country;
+    saveWhere();
+    $("locNote").textContent = `Set to ${[city, country].filter(Boolean).join(", ")}.`;
+  } catch (e) {
+    $("locNote").textContent = "Couldn't find your location. Type the city and country instead.";
+  } finally {
+    $("locateBtn").disabled = false;
+  }
+}
+
+function saveWhere() {
+  store.set("city", $("city").value.trim());
+  store.set("country", $("country").value.trim());
+}
+
+// On start-up: fill in the country from the time zone, and switch places if the
+// device's time zone shows you've moved to another country since last time.
+function initWhere() {
+  $("countryList").innerHTML = Object.values(COUNTRIES).sort().map(n => `<option value="${esc(n)}">`).join("");
+  const det = detectFromTimeZone();
+  let city = store.get("city", ""), country = store.get("country", "");
+  const lastTz = store.get("lastTz", "");
+  if (det.cc) {
+    if (!country) {
+      country = det.country;
+      if (!city) city = det.city;
+    } else if (lastTz && TZ_COUNTRY[lastTz] && TZ_COUNTRY[lastTz] !== det.cc) {
+      city = det.city;
+      country = det.country;
+      $("locNote").textContent = `Your device's time zone says you're in ${det.country} now, so this switched to ${det.city}. Change it if needed.`;
+    }
+    store.set("lastTz", det.tz);
+  }
+  $("city").value = city;
+  $("country").value = country;
+  store.set("city", city);
+  store.set("country", country);
+}
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem("whimcity." + key); return v === null ? fallback : JSON.parse(v); }
+    catch { return fallback; }
+  },
+  set(key, value) { try { localStorage.setItem("whimcity." + key, JSON.stringify(value)); } catch {} }
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function isoLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function parseIso(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function longDate(iso) {
+  const d = parseIso(iso);
+  return d ? d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "";
+}
+function shortDay(iso) {
+  const d = parseIso(iso);
+  return d ? d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
+}
+function shortDate(iso) {
+  const d = parseIso(iso);
+  return d ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+}
+// The coming weekend, or the rest of this one if it's already Friday to Sunday.
+function defaultWeekend() {
+  const today = new Date(), dow = today.getDay();
+  const start = new Date(today);
+  if (dow >= 1 && dow <= 4) start.setDate(today.getDate() + (5 - dow));
+  const end = new Date(start);
+  end.setDate(start.getDate() + ((7 - start.getDay()) % 7));
+  return [isoLocal(start), isoLocal(end)];
+}
+function normalizeUrl(u) {
+  try { const x = new URL(u); return (x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/$/, "")).toLowerCase(); }
+  catch { return String(u || "").toLowerCase(); }
+}
+function extractJson(text) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const tries = [];
+  if (fenced) tries.push(fenced[1]);
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a !== -1 && b > a) tries.push(text.slice(a, b + 1));
+  for (const t of tries) { try { return JSON.parse(t); } catch {} }
+  throw new Error("The AI's answer couldn't be read as a list of events. Search again.");
+}
+function currentModel(provider) {
+  return store.get("model." + provider, PROVIDERS[provider].defaultModel) || PROVIDERS[provider].defaultModel;
+}
+
+/* =========================================================
+   Prompt (shared by both AI services)
+   ========================================================= */
+function systemPrompt({ city, start, end, depth = "standard", surprise = false }) {
+  const d = DEPTHS[depth];
+  // "city" here is the full place, e.g. "Toronto, Canada"
+  return `You are WhimCity, a personal guide to cultural and fun things to do in cities.
+Today's date is ${isoLocal(new Date())}.
+
+Use web search to find real, specific things to do in ${city} between ${start} and ${end} (inclusive), then choose the ones that best fit this person.
+
+How to search. You have about ${d.searches} web searches; work through these steps in order:
+1. Find where ${city} lists what's on: the main event listings and calendars, such as city or tourism event calendars, local listings sites and magazines, and the calendars of major venues, museums, theatres and cinemas.
+2. Search separately for each of the person's interests, with at least one search per interest. If they name venues, artists, neighbourhoods or kinds of events, search for those directly and check venue calendars where you can.
+3. Gather about ${d.candidates} candidates that fall within the dates, then keep the best ${RESULT_COUNT}: the closest fit to their preferences, with a confirmed date, and with variety.
+Dated events are best. Ongoing exhibitions, festivals or recurring activities are fine if they run during these dates.
+
+Rules:
+- Their preferences are lasting. A note for this search, if given, narrows or shifts it for these days only; when they conflict, follow the note.
+- Only include things you actually found in search results. Never invent events, venues, prices or links.
+- Every item needs the URL of the page where you found it.
+- Make sure each date falls between ${start} and ${end}. If you aren't sure of a date or time, say so in date_text and set confidence to "low".
+- Up to ${RESULT_COUNT} items. Fewer good matches beat padding the list. Aim for variety unless their preferences say otherwise.
+- Write "why" plainly and factually about the event. Don't address the person or comment on their taste: no phrases like "you'll enjoy", "you love", "right up your alley", "perfect for you" or "matches your preferences".
+- Group the items into 2 to 5 themes based on what is actually on during these dates, for example "Holiday markets", "Small-venue jazz" or "Film retrospectives". Name each theme after what you found, in a few plain words, not a generic category unless that fits best. Avoid a theme with just one item unless it really stands apart. If there are only 1 or 2 items, one theme is fine.
+
+Respond with ONLY a JSON object, no other text, in exactly this shape:
+{
+  "events": [
+    {
+      "title": "Name of the event or activity",
+      "kind": "one or two words, e.g. Art, Film, Jazz, Theatre, Talk, Food, Walk, Festival",
+      "start_date": "YYYY-MM-DD (first day it's on within the range)",
+      "time_text": "time or short schedule, e.g. 7:30 pm, or Daily 10 am to 5 pm",
+      "date_text": "human-readable dates if it spans several days, otherwise empty",
+      "venue": "venue name",
+      "area": "neighbourhood or address, if known",
+      "price": "e.g. Free, $25, $15 to $40, Pay what you can, or Unknown",
+      "url": "https://... the page where you found it",
+      "why": "One short, plain sentence about the event itself that shows why it fits, e.g. \"Trio set in a 60-seat room, under $20.\"",
+      "confidence": "high | medium | low",
+      "theme": "exactly the name of one of the themes below"${surprise ? `,
+      "surprise": "true for the one surprise pick only, otherwise false"` : ""}
+    }
+  ],
+  "themes": [
+    { "name": "Theme name, 1 to 4 words", "note": "Optional short line on what ties these together right now" }
+  ],
+  "note": "Optional one sentence, e.g. if the dates were quiet or something may sell out."
+}`;
+}
+
+function userMessage({ profile, extra, maxCost = "", exclude = [], hidden = [], surprise = false }) {
+  let m = `My preferences:\n${profile.trim() || "(Not written yet. Suggest a varied mix of popular cultural things.)"}\n`;
+  if (extra.trim()) m += `\nFor this search only: ${extra.trim()}\n`;
+  const mc = String(maxCost).trim();
+  if (mc) {
+    m += /^0+([.,]0+)?$/.test(mc)
+      ? `\nBudget for this search: free things only. Things whose price isn't listed may be included if they're probably free; give their price as "Unknown".\n`
+      : `\nBudget for this search: at most ${mc} per person (in the local currency unless I named one). Free things are welcome. Things whose price isn't listed may still be included; give their price as "Unknown".\n`;
+  }
+  if (surprise) {
+    m += `\nSurprise me: in addition to the other picks, include exactly one item that is a little outside my preferences but well worth trying, something I probably wouldn't look for myself. It must still be real, dated and within any budget. Mark it with "surprise": true, and in "why" say plainly what makes it worth trying.\n`;
+  }
+  if (hidden.length) {
+    m += `\nI'm not interested in these. Don't include them or close variations:\n` +
+      hidden.map(e => `- ${e.title} (${e.venue || "venue unknown"})`).join("\n") + "\n";
+  }
+  if (exclude.length) {
+    m += `\nI already have these. Find different things, not these again. Try other venues, neighbourhoods, listings sites and kinds of events:\n` +
+      exclude.map(e => `- ${e.title} (${e.venue || "venue unknown"}, ${e.start_date || "date unknown"})`).join("\n") + "\n";
+  }
+  return m;
+}
+
+/* =========================================================
+   AI services
+   ========================================================= */
+let abortCtl = null;
+// A small stand-in for AbortController: stop() makes the pending search end with an AbortError.
+function makeStopper() {
+  let stop;
+  const stopped = new Promise((_, reject) => { stop = () => { const e = new Error("Stopped"); e.name = "AbortError"; reject(e); }; });
+  stopped.catch(() => {});
+  return { stopped, abort: () => stop() };
+}
+
+async function postJson(url, headers, body) {
+  let res;
+  try {
+    // Stop works by racing the request against the Stop button, without passing an AbortSignal
+    // into fetch (some embedded previews can't handle one).
+    const request = fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+    res = await (abortCtl ? Promise.race([request, abortCtl.stopped]) : request);
+  } catch (e) {
+    if (e.name === "AbortError") throw e;
+    throw new Error("Couldn't reach the AI service.\n\nIf you opened WhimCity inside a preview (for example in the Claude app), download all the WhimCity files into one folder and open index.html from there instead. Otherwise, check your internet connection.\n\n(" + e.message + ")");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message || res.statusText;
+    if (res.status === 401) throw new Error("The API key was rejected. Open Settings (the gear, top right) and check it.\n\n" + msg);
+    if (res.status === 404 || /model/i.test(msg)) throw new Error("Problem with the model name. Open Settings and pick another model.\n\n" + msg);
+    throw new Error(`The AI service returned an error (${res.status}).\n\n${msg}`);
+  }
+  return data;
+}
+
+// Claude: Messages API with the server-side web search tool.
+async function searchWithClaude({ key, model, system, user, city, cc, depth = "standard" }) {
+  const headers = {
+    "content-type": "application/json",
+    "x-api-key": key,
+    "anthropic-version": ANTHROPIC_VERSION,
+    "anthropic-dangerous-direct-browser-access": "true"
+  };
+  const messages = [{ role: "user", content: user }];
+  const all = [];
+  const usage = { input: 0, output: 0, searches: 0, cost: 0 };
+
+  for (let i = 0; i < 5; i++) {
+    const data = await postJson(ANTHROPIC_URL, headers, {
+      model, max_tokens: 8000, system, messages,
+      tools: [{ type: ANTHROPIC_SEARCH_TOOL, name: "web_search", max_uses: DEPTHS[depth].searches,
+                user_location: cc ? { type: "approximate", city, country: cc } : { type: "approximate", city } }]
+    });
+    usage.input += data.usage?.input_tokens || 0;
+    usage.output += data.usage?.output_tokens || 0;
+    usage.searches += data.usage?.server_tool_use?.web_search_requests || 0;
+    const c = requestCost(model, data.usage?.input_tokens || 0, data.usage?.output_tokens || 0);
+    usage.cost = (c === null || usage.cost === null) ? null : usage.cost + c;
+    all.push(...(data.content || []));
+    if (data.stop_reason === "pause_turn") {      // long search: hand the turn back so it can continue
+      messages.push({ role: "assistant", content: data.content });
+      continue;
+    }
+    if (data.stop_reason === "max_tokens") throw new Error("The answer ran too long and was cut off. Try fewer days.");
+    break;
+  }
+
+  const text = all.filter(b => b.type === "text").map(b => b.text).join("");
+  const seen = new Set();
+  for (const b of all) {
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) b.content.forEach(r => r.url && seen.add(normalizeUrl(r.url)));
+    if (b.type === "text" && Array.isArray(b.citations)) b.citations.forEach(c => c.url && seen.add(normalizeUrl(c.url)));
+  }
+  if (usage.cost !== null) usage.cost += usage.searches * SEARCH_FEE;
+  return { text, seen, usage };
+}
+
+// OpenAI: Responses API with the built-in web_search tool.
+async function searchWithOpenAI({ key, model, system, user }) {
+  const data = await postJson(OPENAI_URL, {
+    "content-type": "application/json",
+    "authorization": "Bearer " + key
+  }, {
+    model,
+    instructions: system,
+    input: user,
+    tools: [{ type: "web_search" }],
+    include: ["web_search_call.action.sources"]   // returns the pages searched, used for the link check
+  });
+
+  const out = Array.isArray(data.output) ? data.output : [];
+  let text = "";
+  const seen = new Set();
+  let searches = 0;
+  for (const item of out) {
+    if (item.type === "web_search_call") {
+      searches++;
+      (item.action?.sources || []).forEach(s => s.url && seen.add(normalizeUrl(s.url)));
+    }
+    if (item.type === "message") {
+      for (const c of item.content || []) {
+        if (c.type === "output_text") {
+          text += c.text;
+          (c.annotations || []).forEach(a => a.url && seen.add(normalizeUrl(a.url)));
+        }
+      }
+    }
+  }
+  if (!text && data.status === "incomplete") throw new Error("The search stopped before finishing. Try again, or try fewer days.");
+  const input = data.usage?.input_tokens || 0, output = data.usage?.output_tokens || 0;
+  const c = requestCost(model, input, output);
+  return { text, seen, usage: { input, output, searches, cost: c === null ? null : c + searches * SEARCH_FEE } };
+}
+
+/* =========================================================
+   Search flow
+   ========================================================= */
+function setStatus(text, busy) {
+  $("status").innerHTML = text ? (busy ? '<span class="pulse" aria-hidden="true"></span>' : "") + esc(text) : "";
+}
+function showError(text) {
+  $("error").textContent = text || "";
+  $("error").classList.toggle("hidden", !text);
+  if (text) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// more = false: a new search that replaces the results.
+// more = true: search the same place and dates again for different things, and add them.
+async function findThings(more = false) {
+  const last = more ? store.get("lastSearch", null) : null;
+  if (more && !last?.events?.length) more = false;
+  const cityOnly = more ? last.city : $("city").value.trim();
+  const country = more ? (last.country || "") : $("country").value.trim();
+  if (!cityOnly) return showError("Type a city, or use your current location.");
+  const city = [cityOnly, country].filter(Boolean).join(", ");
+  const cc = countryCode(country);
+  const start = more ? last.start : $("startDate").value;
+  const end = more ? last.end : ($("endDate").value || start);   // no end date means a single day
+  if (!start) return showError("Choose a date.");
+  if (end < start) return showError("The end date is before the start date.");
+
+  const provider = store.get("provider", "anthropic");
+  const key = store.get("key." + provider, "");
+  if (!key) {
+    openSettings();
+    $("settingsMsg").textContent = `Add your ${PROVIDERS[provider].label} API key to start.`;
+    return;
+  }
+  showError("");
+  saveWhere();
+
+  const depth = currentDepth();
+  const extra = more ? (last.extra || "") : $("extra").value;
+  const maxCost = more ? (last.maxCost || "") : $("maxCost").value.trim();
+  const surprise = more ? !!last.surprise : $("surprise").checked;
+  const system = systemPrompt({ city, start, end, depth, surprise });
+  const hiddenList = more ? (last.hidden || []) : [];
+  const user = userMessage({ profile: store.get("profile", ""), extra, maxCost, surprise, hidden: hiddenList, exclude: more ? last.events : [] });
+
+  $("findBtn").disabled = true;
+  $("moreBtn").disabled = true;
+  (more ? $("moreBtn") : $("findBtn")).textContent = "Searching…";
+  $("cancelBtn").classList.remove("hidden");
+  abortCtl = makeStopper();
+  setStatus(more
+    ? `Looking for more in ${cityOnly}. This usually takes under two minutes.`
+    : `Looking through what's on in ${cityOnly}. This usually takes under two minutes.`, true);
+
+  try {
+    const fn = provider === "openai" ? searchWithOpenAI : searchWithClaude;
+    const { text, seen, usage } = await fn({ key, model: currentModel(provider), system, user, city: cityOnly, cc, depth });
+    const data = extractJson(text);
+    const round = more ? (last.rounds || 1) + 1 : 1;
+    let surpriseUsed = false;
+    let events = (Array.isArray(data.events) ? data.events : []).map(e => {
+      const isSurprise = surprise && !surpriseUsed && (e.surprise === true || e.surprise === "true");
+      if (isSurprise) surpriseUsed = true;
+      return { ...e, surprise: isSurprise, verified: !!e.url && seen.has(normalizeUrl(e.url)), round };
+    });
+    let themes = (Array.isArray(data.themes) ? data.themes : []).filter(t => t && t.name);
+    // Never show events you've marked "Not interested", in any search.
+    const hiddenKeys = new Set(store.get("hiddenKeys", []));
+    events = events.filter(e => !hiddenKeys.has(eventKey(e)));
+
+    if (more) {
+      // Keep everything from before, add only events we don't have yet.
+      const have = new Set(last.events.map(eventKey));
+      events = events.filter(e => !have.has(eventKey(e)));
+      const added = events.length;
+      const known = new Set((last.themes || []).map(t => String(t.name).toLowerCase()));
+      themes = [...(last.themes || []), ...themes.filter(t => !known.has(String(t.name).toLowerCase()))];
+      const u = last.usage || {};
+      const total = {
+        input: (u.input || 0) + usage.input, output: (u.output || 0) + usage.output,
+        searches: (u.searches || 0) + usage.searches,
+        cost: (typeof u.cost === "number" && typeof usage.cost === "number") ? u.cost + usage.cost : null
+      };
+      const result = { ...last, events: [...last.events, ...events], themes, usage: total, rounds: round };
+      saveResult(result);
+      renderResults(result);
+      setStatus(added ? `Added ${added} new pick${added === 1 ? "" : "s"}, marked New.` : "No new picks this time. Try different dates or a note for this search.");
+    } else {
+      const result = { id: Date.now(), searchedAt: isoLocal(new Date()), city: cityOnly, country, start, end, extra, maxCost, surprise,
+                       events, hidden: [], themes, note: data.note || "", usage, provider, rounds: 1 };
+      saveResult(result);
+      renderResults(result);
+      setStatus(events.length ? "" : "Nothing matched. Try more days, or loosen the note for this search.");
+      if (events.length) $("results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  } catch (e) {
+    if (e.name === "AbortError") setStatus("Stopped.");
+    else { setStatus(""); showError(e.message); }
+  } finally {
+    $("findBtn").disabled = false;
+    $("findBtn").textContent = mainLabel();
+    $("moreBtn").disabled = false;
+    $("moreBtn").textContent = "Find more";
+    $("cancelBtn").classList.add("hidden");
+    abortCtl = null;
+  }
+}
+
+/* =========================================================
+   Results
+   ========================================================= */
+// Save the current results, and keep the last 10 searches in "Recent searches".
+const HISTORY_SIZE = 10;
+function saveResult(result) {
+  if (!result.id) result.id = Date.now();
+  store.set("lastSearch", result);
+  const history = store.get("history", []).filter(h => h.id !== result.id);
+  store.set("history", [result, ...history].slice(0, HISTORY_SIZE));
+  renderRecent();
+}
+
+function renderRecent() {
+  const history = store.get("history", []);
+  const current = store.get("lastSearch", null)?.id;
+  $("recentSection").classList.toggle("hidden", !history.length);
+  $("recentList").innerHTML = history.map(h => {
+    const when = h.start === h.end ? shortDay(h.start) : `${shortDate(h.start)} to ${shortDate(h.end)}`;
+    const searched = h.searchedAt ? `, searched ${shortDate(h.searchedAt)}` : "";
+    const n = (h.events || []).length;
+    return `<li>
+      <button class="recent-open" data-id="${h.id}" aria-current="${h.id === current}">
+        <strong>${esc(h.city)}, ${esc(when)}</strong>
+        <span>${n} pick${n === 1 ? "" : "s"}${esc(searched)}</span>
+      </button>
+      <button class="recent-del" data-del="${h.id}" aria-label="Remove ${esc(h.city)}, ${esc(when)} from recent searches">✕</button>
+    </li>`;
+  }).join("");
+}
+
+function openRecent(id) {
+  const h = store.get("history", []).find(x => String(x.id) === String(id));
+  if (!h) return;
+  store.set("lastSearch", h);
+  renderResults(h);
+  renderRecent();
+  $("findBtn").textContent = mainLabel();
+  setStatus(`Showing your earlier search for ${h.city}. No new search was run.`);
+  $("results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function deleteRecent(id) {
+  store.set("history", store.get("history", []).filter(x => String(x.id) !== String(id)));
+  if (String(store.get("lastSearch", null)?.id) === String(id)) {
+    store.set("lastSearch", null);
+    $("results").classList.add("hidden");
+    $("findBtn").textContent = mainLabel();
+  }
+  renderRecent();
+}
+
+// "Not interested": remove the event now, keep it out of Find more, and filter it from future searches.
+function hideEvent(key) {
+  const last = store.get("lastSearch", null);
+  if (!last) return;
+  const ev = last.events.find(e => eventKey(e) === key);
+  if (!ev) return;
+  const result = { ...last, events: last.events.filter(e => eventKey(e) !== key), hidden: [...(last.hidden || []), ev] };
+  store.set("hiddenKeys", [...new Set([...store.get("hiddenKeys", []), key])].slice(-500));
+  saveResult(result);
+  renderResults(result);
+  $("status").innerHTML = `Hidden: ${esc(ev.title)}. <button class="link-btn" id="undoHide" type="button">Undo</button>`;
+  $("undoHide").onclick = () => unhideEvent(key);
+}
+function unhideEvent(key) {
+  const last = store.get("lastSearch", null);
+  if (!last) return;
+  const ev = (last.hidden || []).find(e => eventKey(e) === key);
+  if (!ev) return;
+  const result = { ...last, events: [...last.events, ev], hidden: last.hidden.filter(e => eventKey(e) !== key) };
+  store.set("hiddenKeys", store.get("hiddenKeys", []).filter(k => k !== key));
+  saveResult(result);
+  renderResults(result);
+  setStatus(`${ev.title} is back.`);
+}
+
+// The main button starts a fresh search; once there are results, call it that.
+function mainLabel() {
+  return store.get("lastSearch", null)?.events?.length ? "New search" : "Find things to do";
+}
+function eventKey(e) {
+  return (String(e.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" +
+          String(e.venue || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+}
+function renderResults({ city, start, end, events: eventsIn, themes: themesIn, note, usage, rounds = 1, maxCost, surprise: surpriseOn }) {
+  const events = surpriseOn ? eventsIn : eventsIn.map(e => ({ ...e, surprise: false }));
+  $("results").classList.toggle("hidden", !events.length);
+  if (!events.length) return;
+
+  $("resultsTitle").textContent = start === end
+    ? `${city}, ${longDate(start)}`
+    : `${city}, ${shortDate(start)} to ${shortDate(end)}`;
+  $("resultNote").textContent = [maxCost !== undefined && String(maxCost).trim() !== ""
+      ? (/^0+([.,]0+)?$/.test(String(maxCost).trim()) ? "Free things only." : `Up to ${String(maxCost).trim()} per person.`) : "", note || ""]
+    .filter(Boolean).join(" ");
+
+  // Group either by theme (as chosen by the AI from what's on) or by day.
+  const by = store.get("groupBy", "theme");
+  document.querySelectorAll("#groupSwitch button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.group === by)));
+  const sorted = [...events].sort((a, b) =>
+    (a.start_date || "9999").localeCompare(b.start_date || "9999") || String(a.time_text || "").localeCompare(String(b.time_text || "")));
+  const groups = new Map();   // heading -> { note, list }
+  const add = (key, note, e) => { if (!groups.has(key)) groups.set(key, { note, list: [] }); groups.get(key).list.push(e); };
+
+  if (by === "theme") {
+    const themes = Array.isArray(themesIn) ? themesIn : [];
+    const names = themes.map(t => String(t.name));
+    themes.forEach(t => groups.set(String(t.name), { note: t.note || "", list: [] }));
+    for (const e of sorted) {
+      // Use the AI's theme; older results without themes fall back to the event's kind.
+      if (e.surprise) continue;   // surprise picks get their own group at the end
+      const key = names.includes(e.theme) ? e.theme : (names.length ? "More picks" : (e.kind || "More picks"));
+      add(key, "", e);
+    }
+    for (const e of sorted) if (e.surprise) add("Something different", "A little outside your usual preferences.", e);
+    for (const [k, g] of groups) if (!g.list.length) groups.delete(k);
+  } else {
+    for (const e of sorted) add(parseIso(e.start_date) ? longDate(e.start_date) : "Dates to confirm", "", e);
+  }
+
+  let html = "";
+  for (const [heading, { note: groupNote, list }] of groups) {
+    html += `<li class="day"><h3><span>${esc(heading)}</span></h3>${groupNote ? `<p class="group-note">${esc(groupNote)}</p>` : ""}<ol class="events">`;
+    for (const e of list) {
+      const url = /^https?:\/\//i.test(e.url || "") ? e.url : "";
+      let host = "";
+      try { host = url ? new URL(url).hostname.replace(/^www\./, "") : ""; } catch {}
+      // In the theme view each event also needs its date.
+      const dayLabel = e.date_text || (parseIso(e.start_date) ? shortDay(e.start_date) : "Date to confirm");
+      const when = by === "theme"
+        ? `<span class="date">${esc(dayLabel)}</span>${e.time_text ? `<span class="time">${esc(e.time_text)}</span>` : ""}`
+        : esc([e.time_text, e.date_text].filter(Boolean).join(", ") || "Time to confirm");
+      const where = [e.venue, e.area].filter(Boolean).join(", ");
+      const flags = [
+        e.confidence === "low" ? `<span class="flag">Date or time not confirmed</span>` : "",
+        url && !e.verified ? `<span class="flag">Link not seen in the search, check it</span>` : ""
+      ].join("");
+      html += `
+        <li class="event">
+          <div class="when">${when}</div>
+          <div>
+            <h4>${esc(e.title)}${e.surprise ? ' <span class="surprise-tag">Surprise</span>' : ""}${rounds > 1 && e.round === rounds ? ' <span class="new-tag">New</span>' : ""}</h4>
+            <div class="where">${esc(where || "Venue not listed")}</div>
+            <div class="price">Cost: ${esc(e.price && e.price.trim() ? e.price : "Unknown")}</div>
+            ${e.why ? `<p class="why">${esc(e.why)}</p>` : ""}
+            <div class="foot">
+              ${e.kind ? `<span class="kind">${esc(e.kind)}</span>` : ""}
+              ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Details on ${esc(host || "the source page")}</a>` : ""}
+              ${flags}
+              <button class="hide-btn" type="button" data-hide="${esc(eventKey(e))}">Not interested</button>
+            </div>
+          </div>
+        </li>`;
+    }
+    html += `</ol></li>`;
+  }
+  $("route").innerHTML = html;
+
+  const u = usage || {};
+  if (u.input == null) { $("usage").textContent = ""; return; }
+  const parts = `${u.searches} web search${u.searches === 1 ? "" : "es"}, ${u.input.toLocaleString()} input and ${u.output.toLocaleString()} output tokens`;
+  const what = rounds > 1 ? `These ${rounds} searches together cost` : "This search cost";
+  $("usage").textContent = typeof u.cost === "number"
+    ? `${what} ${formatUsd(u.cost)} (${parts}). Estimate based on list prices.`
+    : `${parts}. No cost estimate for this model.`;
+  $("pickCount").textContent = `${events.length} pick${events.length === 1 ? "" : "s"}`;
+}
+
+/* =========================================================
+   Taste (view and edit)
+   ========================================================= */
+function renderTaste() {
+  const p = store.get("profile", "");
+  const view = $("tasteView");
+  view.textContent = p || "Nothing yet. Select Edit and describe what you enjoy and what you avoid.";
+  view.classList.toggle("empty", !p);
+  view.classList.add("clamped");
+  $("moreTaste").textContent = "Show all";
+  requestAnimationFrame(() => {
+    const overflowing = view.scrollHeight > view.clientHeight + 2;
+    if (!overflowing) view.classList.remove("clamped");   // no fade when everything fits
+    $("moreTaste").classList.toggle("hidden", !overflowing);
+  });
+}
+function editTaste(on) {
+  $("tasteEdit").classList.toggle("hidden", !on);
+  $("tasteView").classList.toggle("hidden", on);
+  $("moreTaste").classList.add("hidden");
+  $("editTaste").classList.toggle("hidden", on);
+  if (on) { $("profile").value = store.get("profile", ""); $("profile").focus(); }
+  else renderTaste();
+}
+
+/* =========================================================
+   Settings sheet
+   ========================================================= */
+function fillModelChoices(provider) {
+  const cfg = PROVIDERS[provider];
+  const saved = currentModel(provider);
+  const known = cfg.models.some(([id]) => id === saved);
+  $("modelSelect").innerHTML =
+    cfg.models.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join("") +
+    `<option value="${OTHER}">Other (type a model name)</option>`;
+  $("modelSelect").value = known ? saved : OTHER;
+  $("modelCustom").value = known ? "" : saved;
+  $("modelCustom").classList.toggle("hidden", known);
+}
+function loadProviderFields() {
+  const p = $("provider").value;
+  const cfg = PROVIDERS[p];
+  fillModelChoices(p);
+  $("apiKey").value = store.get("key." + p, "");
+  $("apiKeyLabel").textContent = `${cfg.label} API key`;
+  $("keyHint").textContent = cfg.keyHint + " It's saved only in this browser. Never put it in the code or in your GitHub repository.";
+}
+// Small line above the search button showing which model will be used.
+function showModelLine() {
+  const p = store.get("provider", "anthropic");
+  const id = currentModel(p);
+  const known = PROVIDERS[p].models.find(([m]) => m === id);
+  const label = known ? known[1].replace(/\s*\(.*\)$/, "") : id;   // short name, without the note in brackets
+  const price = PRICES[id];
+  const pricey = price && price.in >= 4;   // Opus and Astra
+  const depth = currentDepth();
+  $("modelName").innerHTML = `Model: <span class="${pricey ? "pricey" : ""}">${esc(label)}${pricey ? " (expensive)" : ""}</span>, ` +
+    `<span class="${depth === "thorough" ? "pricey" : ""}">${DEPTHS[depth].label.toLowerCase()} search</span>`;
+}
+
+function renderDepth(selected) {
+  $("depthSwitch").innerHTML = Object.entries(DEPTHS).map(([k, d]) =>
+    `<button type="button" role="radio" data-depth="${k}" aria-checked="${k === selected}">${esc(d.label)}</button>`).join("");
+  $("depthHint").textContent = DEPTHS[selected].hint +
+    ($("provider").value === "openai" ? " OpenAI can't be held to an exact number of searches, so this sets how thoroughly it's told to look." : "");
+}
+
+function renderHiddenRow() {
+  const n = store.get("hiddenKeys", []).length;
+  $("hiddenRow").classList.toggle("hidden", !n);
+  $("hiddenCount").textContent = `You've marked ${n} event${n === 1 ? "" : "s"} "Not interested". They're left out of all searches.`;
+}
+
+function openSettings() {
+  renderDepth(currentDepth());
+  renderHiddenRow();
+  $("provider").value = store.get("provider", "anthropic");
+  loadProviderFields();
+  $("settingsMsg").textContent = "";
+  $("settings").showModal();
+}
+function saveSettings() {
+  const p = $("provider").value;
+  let model = $("modelSelect").value;
+  if (model === OTHER) {
+    model = $("modelCustom").value.trim();
+    if (!model) { $("settingsMsg").textContent = "Type a model name, or pick one from the list."; $("modelCustom").focus(); return; }
+  }
+  store.set("provider", p);
+  store.set("model." + p, model);
+  const chosen = document.querySelector("#depthSwitch [aria-checked='true']");
+  if (chosen) store.set("depth", chosen.dataset.depth);
+  store.set("key." + p, $("apiKey").value.trim());
+  $("settingsMsg").textContent = "Saved.";
+  showModelLine();
+  setTimeout(() => $("settings").close(), 500);
+}
+
+/* =========================================================
+   Start-up
+   ========================================================= */
+function init() {
+  document.querySelectorAll(".about-line").forEach(el => el.textContent = `WhimCity ${APP_VERSION}. ${COPYRIGHT}`);
+  // Taste
+  renderTaste();
+  $("editTaste").onclick = () => editTaste(true);
+  $("cancelTaste").onclick = () => editTaste(false);
+  $("saveTaste").onclick = () => { store.set("profile", $("profile").value.trim()); editTaste(false); };
+  $("moreTaste").onclick = () => {
+    const clamped = $("tasteView").classList.toggle("clamped");
+    $("moreTaste").textContent = clamped ? "Show all" : "Show less";
+  };
+
+  // Search fields
+  initWhere();
+  $("city").addEventListener("change", saveWhere);
+  $("country").addEventListener("change", saveWhere);
+  $("locateBtn").onclick = locateMe;
+  const [s, e] = defaultWeekend();
+  $("startDate").value = s;
+  $("endDate").value = e;
+  // Picking a "From" date also sets "To" to the same day, so one date is enough.
+  // Change "To" afterwards if you want several days.
+  $("startDate").addEventListener("change", () => { $("endDate").value = $("startDate").value; });
+  $("findBtn").onclick = () => findThings(false);
+  $("moreBtn").onclick = () => findThings(true);
+  $("cancelBtn").onclick = () => abortCtl?.abort();
+  $("extra").addEventListener("keydown", ev => { if (ev.key === "Enter") findThings(false); });
+  $("maxCost").addEventListener("keydown", ev => { if (ev.key === "Enter") findThings(false); });
+
+  // Settings
+  $("openSettings").onclick = openSettings;
+  $("changeModel").onclick = openSettings;
+  $("clearHidden").onclick = () => { store.set("hiddenKeys", []); renderHiddenRow(); $("settingsMsg").textContent = "Hidden events will show up again in new searches."; };
+  $("depthSwitch").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-depth]");
+    if (b) renderDepth(b.dataset.depth);
+  });
+  showModelLine();
+  $("closeSettings").onclick = () => $("settings").close();
+  $("settings").addEventListener("click", ev => { if (ev.target === $("settings")) $("settings").close(); }); // tap outside to close
+  $("provider").onchange = () => {
+    loadProviderFields();
+    const chosen = document.querySelector("#depthSwitch [aria-checked='true']");
+    renderDepth(chosen ? chosen.dataset.depth : currentDepth());
+  };
+  $("modelSelect").onchange = () => {
+    const other = $("modelSelect").value === OTHER;
+    $("modelCustom").classList.toggle("hidden", !other);
+    if (other) $("modelCustom").focus();
+  };
+  $("saveSettings").onclick = saveSettings;
+  if (!store.get("key." + store.get("provider", "anthropic"), "")) openSettings();
+
+  // Group-by switch
+  document.querySelectorAll("#groupSwitch button").forEach(b => b.onclick = () => {
+    store.set("groupBy", b.dataset.group);
+    const last = store.get("lastSearch", null);
+    if (last?.events?.length) renderResults(last);
+  });
+
+  $("findBtn").textContent = mainLabel();
+
+  // Surprise me (remembered), Not interested, Recent searches
+  $("surprise").checked = store.get("surprise", false);
+  $("surprise").onchange = () => store.set("surprise", $("surprise").checked);
+  $("route").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-hide]");
+    if (b) hideEvent(b.dataset.hide);
+  });
+  $("recentList").addEventListener("click", ev => {
+    const del = ev.target.closest("button[data-del]");
+    if (del) return deleteRecent(del.dataset.del);
+    const open = ev.target.closest("button[data-id]");
+    if (open) openRecent(open.dataset.id);
+  });
+  // Results saved by earlier versions go into the history once.
+  const prev = store.get("lastSearch", null);
+  if (prev?.events?.length && !store.get("history", []).length) saveResult({ ...prev, id: prev.id || Date.now() });
+  renderRecent();
+
+  // Last results
+  const last = store.get("lastSearch", null);
+  if (last?.events?.length) renderResults(last);
+}
+init();
+</script>
+</body>
+</html>
