@@ -1127,7 +1127,7 @@ function loadProviderFields() {
   fillModelChoices(p);
   $("apiKey").value = store.get("key." + p, "");
   $("apiKeyLabel").textContent = `${cfg.label} API key`;
-  $("keyHint").textContent = cfg.keyHint + " It's saved only in this browser. Never put it in the code or in your GitHub repository.";
+  $("keyHint").textContent = cfg.keyHint + ` Your key is stored only in this browser on this device. It isn't saved anywhere else and is only sent to ${cfg.label} when you search.`;
 }
 // Small line above the search button showing which model will be used.
 function showModelLine() {
