@@ -242,6 +242,7 @@
   .recent-open[aria-current="true"] strong::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-right: 8px; vertical-align: 2px; }
   .recent-del { border: 0; background: none; color: var(--ink-2); width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; }
   .recent-del:hover { background: var(--soft); color: var(--ink); }
+  .intro { color: var(--teal-text); font-size: 0.9rem; margin: 0 0 22px; max-width: 34em; }
   .appfoot { color: var(--ink-2); font-size: 0.8rem; margin-top: 40px; }
   .hidden { display: none !important; }
   .optional { color: var(--ink-2); font-weight: 400; }
@@ -264,6 +265,8 @@
 
 <main>
   <div id="error" class="error hidden" role="alert"></div>
+
+  <p class="intro">WhimCity searches the web for things to do in a city and picks the ones that fit you. Describe what you like once, then choose a place and dates.</p>
 
   <!-- Preferences: stay fixed unless you choose to edit them -->
   <section aria-labelledby="tasteTitle">
@@ -620,7 +623,7 @@ function currentModel(provider) {
    ========================================================= */
 function systemPrompt({ city, start, end, depth = "standard", surprise = false }) {
   const d = DEPTHS[depth];
-  // "city" here is the full place, e.g. "Toronto, Canada"
+  // "city" here is the full place, e.g. "Lisbon, Portugal"
   return `You are WhimCity, a personal guide to cultural and fun things to do in cities.
 Today's date is ${isoLocal(new Date())}.
 
