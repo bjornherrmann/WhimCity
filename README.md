@@ -14,6 +14,7 @@ WhimCity is a single web page. You describe what you enjoy once. For each search
 - `index.html`: the app
 - `logo.svg`: the whimcity wordmark (the dots on the two i's are orange and teal). The letters are drawn as shapes, so it looks the same without any fonts installed.
 - `icon.svg`: the small icon for the browser tab
+- `fonts/`: the Public Sans font and its licence, so the page doesn't load anything from Google
 - `README.md`: this guide
 - `LICENSE.md`: copyright and licence terms
 
@@ -46,7 +47,7 @@ A search usually takes under two minutes and costs a few cents.
 ## Put it on GitHub Pages
 
 1. Create a repository on GitHub, for example `whimcity`.
-2. Upload `index.html`, `logo.svg`, `icon.svg`, `README.md` and `LICENSE.md`.
+2. Upload `index.html`, `logo.svg`, `icon.svg`, `README.md`, `LICENSE.md` and the `fonts` folder (drag the whole folder onto the upload page).
 3. In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
 4. After a minute it's live at `https://YOUR-USERNAME.github.io/whimcity/`.
 
@@ -75,9 +76,18 @@ Colours and fonts are defined at the top of the `<style>` section.
 - **Use my current location** gives a more precise city. Your browser asks for permission first, then the coordinates are turned into a city name by BigDataCloud's free reverse-geocoding service (no account needed). If you decline, BigDataCloud estimates your city from your internet connection instead.
 - You can always type a different city and country yourself.
 
-## Where your data lives
+## Privacy
 
-Your preferences, settings and last results are stored in this browser's local storage. Clearing browser data removes them. Nothing is sent anywhere except to the AI service you chose when you run a search, and to BigDataCloud if you use **Use my current location**.
+WhimCity has no server of its own. Your preferences, settings, searches and API key are stored in your browser's local storage, and clearing browser data removes them. The page loads no outside fonts, scripts or trackers. It only connects to the AI service you choose when you search, and to BigDataCloud if you use **Use my current location**.
+
+## Disclaimer
+
+- Results are found by AI and web searches and can be wrong, out of date or cancelled. Check the source page before you go or buy tickets.
+- Searches are billed to your own API account. Set a spending limit with Anthropic or OpenAI.
+- Your API key is stored in your browser, where browser extensions or anyone using the device could read it. Use a separate key with a low spending limit, and delete it when you stop using WhimCity.
+- The code is public in this repository, so you can check what it does with your key.
+- Links lead to other websites that WhimCity doesn't control.
+- WhimCity is provided as is, without any warranty. Use it at your own risk. See `LICENSE.md`.
 
 ## Version
 

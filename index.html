@@ -10,14 +10,20 @@
 <title>WhimCity</title>
 <meta name="description" content="WhimCity: tool for personalized searches of things to do in a city.">
 <meta name="author" content="Björn Herrmann">
+<!-- Security: the page may only load its own files and only talk to the AI services and the location service. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://api.anthropic.com https://api.openai.com https://api.bigdatacloud.net; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="WhimCity">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Public Sans is stored with the app (fonts/), so no visitor data goes to a font service. */
+  @font-face {
+    font-family: "Public Sans";
+    src: url("fonts/PublicSans.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
   /* ---------- Palette: white, black, and two stop colours from the logo ---------- */
   :root {
     --bg: #ffffff;
@@ -243,7 +249,14 @@
   .recent-del { border: 0; background: none; color: var(--ink-2); width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; }
   .recent-del:hover { background: var(--soft); color: var(--ink); }
   .intro { color: var(--teal-text); font-size: 0.9rem; margin: 0 0 22px; max-width: 34em; }
-  .appfoot { color: var(--ink-2); font-size: 0.8rem; margin-top: 40px; }
+  .notes { border-top: 1px solid var(--rule); padding-top: 18px; margin-top: 8px; }
+  .notes strong { color: var(--ink); font-weight: 700; }
+  .disclaimer { margin-top: 10px; color: var(--ink-2); font-size: 0.85rem; }
+  .disclaimer summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  .disclaimer ul { margin: 8px 0 0; padding-left: 18px; }
+  .disclaimer li { margin: 4px 0; }
+  .disclaimer a { color: var(--teal-text); font-weight: 700; }
+  .appfoot { color: var(--ink-2); font-size: 0.8rem; margin-top: 20px; }
   .hidden { display: none !important; }
   .optional { color: var(--ink-2); font-weight: 400; }
   .fineprint { color: var(--ink-2); font-size: 0.85rem; margin: 10px 0 0; }
@@ -354,6 +367,21 @@ Small independent galleries, contemporary art and photography. Foreign-language 
     </div>
     <p id="usage" class="usage"></p>
     <p class="fineprint">Results come from live web searches. Check dates and tickets on the source page before you go.</p>
+  </section>
+
+  <section class="notes" aria-label="Privacy and disclaimer">
+    <p class="fineprint"><strong>Privacy:</strong> WhimCity has no server of its own. Your preferences, searches and API key stay in this browser. Searches go straight to the AI service you choose, and "Use my current location" asks BigDataCloud for your city.</p>
+    <details class="disclaimer">
+      <summary>Disclaimer</summary>
+      <ul>
+        <li>Results are found by AI and web searches and can be wrong, out of date or cancelled. Check the source page before you go or buy tickets.</li>
+        <li>Searches are billed to your own API account. Set a spending limit with Anthropic or OpenAI.</li>
+        <li>Your API key is stored in this browser, where browser extensions or anyone using this device could read it. Use a separate key with a low spending limit, and delete it when you stop using WhimCity.</li>
+        <li>The code is public on <a href="https://github.com/bjornherrmann/WhimCity" target="_blank" rel="noopener noreferrer">GitHub</a>, so you can check what it does with your key.</li>
+        <li>Links lead to other websites that WhimCity doesn't control.</li>
+        <li>WhimCity is provided as is, without any warranty. Use it at your own risk.</li>
+      </ul>
+    </details>
   </section>
 
   <footer class="appfoot about-line"></footer>

@@ -5,7 +5,7 @@ PolyForm Noncommercial License 1.0.0 below. Commercial use needs the copyright
 holder's written permission.
 
 Third-party material used by WhimCity remains under its own terms:
-- Public Sans typeface (loaded from Google Fonts): SIL Open Font License 1.1
+- Public Sans typeface (included in fonts/, with its licence in fonts/OFL.txt): SIL Open Font License 1.1
 - The WhimCity logo's letterforms are derived from the Archivo Black typeface: SIL Open Font License 1.1
 - Country names and time zone data: IANA Time Zone Database (public domain)
 
